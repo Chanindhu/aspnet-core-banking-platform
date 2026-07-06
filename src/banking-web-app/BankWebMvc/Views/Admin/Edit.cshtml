@@ -1,0 +1,360 @@
+﻿@model BankWebMvc.Models.AdminUserDto
+@{
+    ViewData["Title"] = "Edit User";
+    var err = ViewBag.Error as string;
+    var msg = TempData["Msg"] as string;
+
+    var hasStatus = Model.IsActive.HasValue || !string.IsNullOrWhiteSpace(Model.Status);
+    var isActive = hasStatus
+        ? ((Model.IsActive ?? false) || string.Equals(Model.Status, "Active", StringComparison.OrdinalIgnoreCase))
+        : true;
+    var statusText = isActive ? "Active" : "Deactivated";
+    var badgeStyle = isActive
+        ? "display:inline-block;padding:.25rem .6rem;border-radius:999px;background:#22c55e;color:#fff;font-size:.8rem;"
+        : "display:inline-block;padding:.25rem .6rem;border-radius:999px;background:#9aa0a6;color:#fff;font-size:.8rem;";
+
+    var defaultReset = string.Equals(Model?.Role, "Admin", StringComparison.OrdinalIgnoreCase) ? "Admin@123" : "Pass@123";
+
+    // Canonical default avatar
+    var defaultAvatarRel = Url.Content("~/images/default-user.png");
+    var defaultAvatarAbs = $"{Context.Request.Scheme}://{Context.Request.Host}{defaultAvatarRel}";
+    // Initial preview (can be overridden by PreviewAvatarUrl)
+    var initialAvatarUrl = string.IsNullOrWhiteSpace(Model.PictureUrl) ? defaultAvatarRel : Model.PictureUrl;
+    var previewUrl = (ViewBag.PreviewAvatarUrl as string) ?? initialAvatarUrl;
+}
+<input type="hidden" id="__api_base" value="@((ViewBag.ApiBase ?? "").ToString())" />
+
+<div style="position:absolute; inset:0; pointer-events:none; background:
+  radial-gradient(900px 700px at 0% 0%, rgba(255,106,0,0.18) 0%, rgba(255,106,0,0) 62%),
+  radial-gradient(1000px 800px at 100% 0%, rgba(255,140,0,0.14) 0%, rgba(255,140,0,0) 64%),
+  radial-gradient(1000px 800px at 0% 100%, rgba(255,170,60,0.12) 0%, rgba(255,170,60,0) 64%),
+  radial-gradient(1100px 900px at 100% 100%, rgba(255,190,120,0.10) 0%, rgba(255,190,120,0) 66%),
+  linear-gradient(180deg, #ffffff, #fff7f1 60%, #ffffff 100%);"></div>
+
+<main style="position:relative; z-index:1; width:min(1100px, 94vw); margin:0 auto 7vh auto; color:#0f2232;">
+    <section style="padding:22px; border-radius:18px; margin-bottom:18px; background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.56)); border:1px solid rgba(255,255,255,.85); box-shadow:0 20px 48px rgba(16,36,64,.12), inset 0 1px 0 rgba(255,255,255,.5); backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%);">
+        <h2 style="margin:0 0 10px 0;">Edit User</h2>
+
+        @if (!string.IsNullOrEmpty(err))
+        {
+            <div style="color:#8b1f1f; background:rgba(255,235,235,.85); border:1px solid rgba(220,50,50,.25); border-radius:12px; padding:10px 12px; margin:8px 0 14px 0;">
+                @err
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(msg))
+        {
+            <div style="color:#0b5; background:rgba(225,255,235,.9); border:1px solid rgba(0,180,120,.25); border-radius:12px; padding:10px 12px; margin:8px 0 14px 0;">
+                @msg
+            </div>
+        }
+
+        <form method="post" asp-action="Edit">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <div style="display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:14px;">
+                <div><label>Name</label><input asp-for="Name" class="form-control" style="box-sizing:border-box; width:100%; padding:.75rem .9rem; border-radius:12px; border:1px solid #e6edf5; background:#fff;" /></div>
+                <div><label>Email</label><input asp-for="Email" class="form-control" style="box-sizing:border-box; width:100%; padding:.75rem .9rem; border-radius:12px; border:1px solid #e6edf5; background:#fff;" /></div>
+                <div><label>Address</label><input asp-for="Address" class="form-control" style="box-sizing:border-box; width:100%; padding:.75rem .9rem; border-radius:12px; border:1px solid #e6edf5; background:#fff;" /></div>
+                <div><label>Phone</label><input asp-for="Phone" class="form-control" style="box-sizing:border-box; width:100%; padding:.75rem .9rem; border-radius:12px; border:1px solid #e6edf5; background:#fff;" /></div>
+                <div><label>Picture URL</label><input asp-for="PictureUrl" id="PictureUrl" class="form-control" style="box-sizing:border-box; width:100%; padding:.75rem .9rem; border-radius:12px; border:1px solid #e6edf5; background:#fff;" /></div>
+                <div><label>Password (hash)</label><input asp-for="PasswordHash" class="form-control" placeholder="Leave unchanged to keep" style="box-sizing:border-box; width:100%; padding:.75rem .9rem; border-radius:12px; border:1px solid #e6edf5; background:#fff;" /></div>
+                <div>
+                    <label>Role</label>
+                    <select asp-for="Role" class="form-select" style="box-sizing:border-box; width:100%; padding:.75rem .9rem; border-radius:12px; border:1px solid #e6edf5; background:#fff;">
+                        <option value="User" selected="@(Model.Role?.Equals("User", StringComparison.OrdinalIgnoreCase) == true)">User</option>
+                        <option value="Admin" selected="@(Model.Role?.Equals("Admin", StringComparison.OrdinalIgnoreCase) == true)">Admin</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="margin-top:14px;">
+                <button type="submit" class="btn btn-primary" style="display:inline-block; color:#fff; font-weight:700; padding:.85rem 1.2rem; border-radius:12px; background:linear-gradient(180deg,#ff8a33,#ff6a00); border:1px solid rgba(255,255,255,.7); box-shadow:0 12px 28px rgba(255,106,0,.2);">Save</button>
+                <a asp-action="Index" class="btn btn-outline-secondary" style="margin-left:8px; text-decoration:none; color:#516576;">Back</a>
+            </div>
+        </form>
+    </section>
+
+    <section style="display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:18px;">
+        <div style="padding:18px; border-radius:16px; background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.56)); border:1px solid rgba(255,255,255,.85); box-shadow:0 12px 32px rgba(16,36,64,.10), inset 0 1px 0 rgba(255,255,255,.5); backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%);">
+            <h3 style="margin:0 0 10px 0;">Status</h3>
+            <span style="@badgeStyle">@statusText</span>
+            @if (isActive)
+            {
+                <form asp-action="Deactivate" method="post" style="display:inline-block; margin-left:10px;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" style="padding:.55rem .9rem; border-radius:10px; color:#a05a00; background:#fff8f0; border:1px solid #ffd9b5; box-shadow:0 6px 16px rgba(255,170,90,.16);" onclick="return confirm('Deactivate this user?')">Deactivate</button>
+                </form>
+            }
+            else
+            {
+                <form asp-action="Activate" method="post" style="display:inline-block; margin-left:10px;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" style="padding:.55rem .9rem; border-radius:10px; color:#fff; background:linear-gradient(180deg,#34d399,#059669); border:1px solid rgba(255,255,255,.7); box-shadow:0 8px 18px rgba(5,150,105,.20);">Activate</button>
+                </form>
+            }
+        </div>
+
+        <div style="padding:18px; border-radius:16px; background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.56)); border:1px solid rgba(255,255,255,.85); box-shadow:0 12px 32px rgba(16,36,64,.10), inset 0 1px 0 rgba(255,255,255,.5); backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%);">
+            <h3 id="reset" style="margin:0 0 10px 0;">Reset Password</h3>
+            <form asp-action="ResetPassword" method="post" style="display:flex; gap:10px; align-items:center;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="text" name="newPasswordHash" value="@defaultReset" style="box-sizing:border-box; flex:1; padding:.7rem .9rem; border-radius:10px; border:1px solid #e6edf5; background:#fff;" />
+                <button type="submit" style="padding:.65rem 1rem; border-radius:10px; color:#334155; background:#ffffff; border:1px solid #e6edf5; box-shadow:0 6px 16px rgba(16,36,64,.08);">Reset</button>
+            </form>
+        </div>
+    </section>
+
+    <section style="display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:18px; margin-top:18px;">
+        <div style="padding:18px; border-radius:16px; background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.56)); border:1px solid rgba(255,255,255,.85); box-shadow:0 12px 32px rgba(16,36,64,.10), inset 0 1px 0 rgba(255,255,255,.5); backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%);">
+            <h3 style="margin:0 0 10px 0;">Profile Photo</h3>
+            <div style="display:flex; gap:12px; align-items:center;">
+                <img id="adminPhotoPreview"
+                     src="@previewUrl"
+                     data-default-rel="@defaultAvatarRel"
+                     data-default-abs="@defaultAvatarAbs"
+                     alt="avatar"
+                     style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:1px solid #e6edf6;background:#e5e7eb;opacity:.001;transition:opacity .15s ease" />
+                <div>
+                    <input id="adminPhotoFile" type="file" accept="image/*" class="form-control" />
+                    <div style="margin-top:8px; display:flex; gap:8px;">
+                        <button type="button" id="btn-admin-upload" class="btn btn-primary">Upload</button>
+                        <button type="button" id="btn-admin-reset" class="btn btn-outline">Use Default</button>
+                    </div>
+                    <div id="adminPhotoMsg" style="margin-top:6px; color:#0a7a2a;"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section style="display:grid; grid-template-columns: 1fr; gap:18px; margin-top:18px;">
+        <div style="padding:18px; border-radius:16px; background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.56)); border:1px solid rgba(255,255,255,.85); box-shadow:0 12px 32px rgba(16,36,64,.10), inset 0 1px 0 rgba(255,255,255,.5); backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%);">
+            <h3 style="margin:0 0 10px 0;">Bank Accounts</h3>
+
+            <div style="padding:10px; border:1px solid #e6edf5; border-radius:12px; margin-bottom:10px;">
+                <form asp-action="AddAccount" method="post" style="display:grid; grid-template-columns:1fr 200px auto; gap:10px; align-items:end;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="userId" value="@Model.Id" />
+                    <div>
+                        <label>New Account Number (optional)</label>
+                        <input name="newAccountNumber" value="@ViewBag.SuggestAcctNo" placeholder="Leave blank to auto-generate" style="box-sizing:border-box; width:100%; padding:.6rem .8rem; border-radius:10px; border:1px solid #e6edf5; background:#fff;" />
+                    </div>
+                    <div>
+                        <label>Opening Balance</label>
+                        <input name="initialAmount" type="number" min="0" step="0.01" value="0" style="box-sizing:border-box; width:100%; padding:.6rem .8rem; border-radius:10px; border:1px solid #e6edf5; background:#fff;" />
+                    </div>
+                    <button type="submit" class="btn" style="padding:.6rem 1rem; border-radius:10px; color:#fff; background:linear-gradient(180deg,#ff8a33,#ff6a00); border:1px solid rgba(255,255,255,.7);">Add Account</button>
+                </form>
+            </div>
+
+            <div id="__aft_tpl" style="display:none;">
+                @Html.AntiForgeryToken()
+            </div>
+
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                <button type="button" id="btn-freeze-selected" class="btn btn-outline" style="padding:.55rem .9rem; border-radius:10px; color:#a05a00; background:#fff8f0; border:1px solid #ffd9b5;">Freeze Selected</button>
+                <button type="button" id="btn-unfreeze-selected" class="btn btn-primary" style="padding:.55rem .9rem; border-radius:10px; color:#fff; background:linear-gradient(180deg,#34d399,#059669); border:1px solid rgba(255,255,255,.7);">Unfreeze Selected</button>
+                <button type="button" id="btn-delete-selected" class="btn" style="padding:.55rem .9rem; border-radius:10px; color:#fff; background:linear-gradient(180deg,#ef4444,#b91c1c); border:1px solid rgba(255,255,255,.7); box-shadow:0 8px 18px rgba(185,28,28,.18);">Delete Selected</button>
+                <span id="acct-bulk-msg" style="margin-left:6px; color:#0a7a2a;"></span>
+            </div>
+
+            <div id="acctWrap" style="overflow:auto;">
+                <table style="min-width:760px; width:100%; border-collapse:collapse;">
+                    <thead>
+                        <tr style="background:#fbfbfb;">
+                            <th style="padding:10px 12px; width:36px;"><input type="checkbox" id="acct-check-all" /></th>
+                            <th style="text-align:left; padding:10px 12px;">Account #</th>
+                            <th style="text-align:left; padding:10px 12px;">Currency</th>
+                            <th style="text-align:left; padding:10px 12px;">Status</th>
+                            <th style="text-align:left; padding:10px 12px; width:320px;">Quick Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="acctTbody">
+                        <tr><td colspan="5" style="padding:12px; color:#667786;">Loading accounts…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section style="display:grid; grid-template-columns: 1fr; gap:18px; margin-top:18px;">
+        <div style="padding:18px; border-radius:16px; background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.56)); border:1px solid rgba(255,255,255,.85); box-shadow:0 12px 32px rgba(16,36,64,.10), inset 0 1px 0 rgba(255,255,255,.5); backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%);">
+            <h3 style="margin:0 0 10px 0;">Danger Zone</h3>
+            <p style="margin:0 0 10px 0; color:#8b1f1f;">Permanently delete this user. This cannot be undone.</p>
+            <form asp-action="Delete" method="post" onsubmit="return confirm('Permanently delete this user? This cannot be undone.');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" style="padding:.7rem 1.05rem; border-radius:12px; color:#fff; border:1px solid rgba(255,255,255,.78); background:linear-gradient(180deg,#ef4444,#b91c1c); box-shadow:0 12px 24px rgba(185,28,28,.18);">Delete User</button>
+            </form>
+        </div>
+    </section>
+
+    @section Scripts {
+        <!-- Photo upload/reset: preview + auto-persist to data tier -->
+        <script>
+            (function () {
+              function bust(u){ return u + (u.indexOf('?')>=0 ? '&' : '?') + 'v=' + Date.now(); }
+              function abs(u){ if (!u) return ''; if (/^https?:\/\//i.test(u)) return u; if (u.startsWith('/')) return location.origin + u; return location.origin + '/' + u.replace(/^\/*/, ''); }
+              function repaint(img, urlAbs, done){ if (!img) return; img.style.opacity = '.001'; img.onload = function(){ img.style.opacity = '1'; done && done(true); }; img.onerror = function(){ img.style.opacity = '1'; done && done(false); }; img.src = 'about:blank'; setTimeout(function(){ img.src = bust(urlAbs); }, 0); }
+              function setMsg(el, t, err){ if (!el) return; el.style.color = err ? '#b00' : '#0a7a2a'; el.textContent = t; if (t) setTimeout(function(){ if (el.textContent===t) el.textContent=''; }, 1600); }
+              async function persistPhoto(userId, path){
+                try{
+                  var token = document.querySelector('#__aft_tpl input[name="__RequestVerificationToken"]')?.value || '';
+                  var body = new URLSearchParams({ '__RequestVerificationToken': token, id: String(userId), pictureUrl: path });
+                  var r = await fetch('/Admin/SetPhoto', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, credentials:'include' });
+                  if (!r.ok) throw new Error(await r.text().catch(()=> ''));
+                  return true;
+                }catch(e){ return false; }
+              }
+
+              var uid      = @Model.Id;
+              var prev     = document.getElementById('adminPhotoPreview');
+              var picInput = document.getElementById('PictureUrl');
+              var rsBtn    = document.getElementById('btn-admin-reset');
+              var upBtn    = document.getElementById('btn-admin-upload');
+              var fileI    = document.getElementById('adminPhotoFile');
+              var msg      = document.getElementById('adminPhotoMsg');
+
+              var defRel = (prev && prev.dataset.defaultRel) || '/images/default-user.png';
+              var defAbs = (prev && prev.dataset.defaultAbs) || abs(defRel);
+
+              if (prev && prev.getAttribute('src')) {
+                repaint(prev, abs(prev.getAttribute('src')));
+              }
+
+              if (rsBtn) rsBtn.addEventListener('click', async function(){
+                if (picInput) picInput.value = defRel;
+                repaint(prev, defAbs, async function(){
+                  const saved = await persistPhoto(uid, defRel);
+                  if (window.updateHeaderAvatar && saved && (window.sessionUserId === uid)) window.updateHeaderAvatar(defRel);
+                  setMsg(msg, saved ? 'Default applied & saved.' : 'Default applied. Click Save to persist.', !saved);
+                });
+              });
+
+              if (upBtn) upBtn.addEventListener('click', async function(){
+                if (!fileI || !fileI.files || !fileI.files[0]) { setMsg(msg, 'Pick a file first.', true); return; }
+                const fd = new FormData(); fd.append('file', fileI.files[0]);
+                setMsg(msg, 'Uploading…');
+                try {
+                  const res  = await fetch(`/api/admin/users/${uid}/photo`, { method: 'POST', body: fd, credentials: 'include' });
+                  const text = await res.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch {}
+                  if (!res.ok) { const reason = (data && (data.detail || data.title)) || res.statusText || 'Upload failed'; throw new Error(reason); }
+                  const rel = data && (data.relativeUrl || data.pictureUrl); if (!rel) throw new Error('Server did not return image URL.');
+                  if (picInput) picInput.value = rel;
+                  repaint(prev, abs(rel));
+                  const saved = await persistPhoto(uid, rel);
+                  if (window.updateHeaderAvatar && saved && (window.sessionUserId === uid)) window.updateHeaderAvatar(rel);
+                  setMsg(msg, saved ? 'Updated & saved.' : 'Updated. Click Save to persist.', !saved);
+                } catch (e) { setMsg(msg, e.message || 'Upload failed.', true); }
+              });
+            })();
+        </script>
+
+        <!-- Accounts JS (unchanged) -->
+        <script>
+            (function(){
+              var meta = document.querySelector('meta[name="api-base"]');
+              var apiBase = meta ? (meta.getAttribute('content') || '').trim() : '';
+              if (!apiBase) { var hb = document.getElementById('__api_base'); if (hb) apiBase = (hb.value || '').trim(); }
+              if (location.protocol === 'https:' && apiBase && apiBase.startsWith('http://')) { apiBase = apiBase.replace('http://','https://'); }
+
+              var userId    = @Model.Id;
+              var tbody     = document.getElementById('acctTbody');
+              var checkAll  = document.getElementById('acct-check-all');
+              var bulkMsg   = document.getElementById('acct-bulk-msg');
+              var btnFreeze = document.getElementById('btn-freeze-selected');
+              var btnUnfz   = document.getElementById('btn-unfreeze-selected');
+              var btnDel    = document.getElementById('btn-delete-selected');
+              var aftTpl    = document.getElementById('__aft_tpl');
+              var acctWrap  = document.getElementById('acctWrap');
+
+              function setBulkMsg(t, err){ if (!bulkMsg) return; bulkMsg.style.color = err ? '#b00' : '#0a7a2a'; bulkMsg.textContent = t || ''; if (t) setTimeout(function(){ if (bulkMsg.textContent === t) bulkMsg.textContent=''; }, 1800); }
+              function badge(status){ var active = (status || '').toLowerCase() === 'active'; return '<span style="display:inline-block;padding:.25rem .6rem;border-radius:999px;'+(active?'background:#22c55e;color:#fff':'background:#9aa0a6;color:#fff')+';font-size:.8rem;">' + (active ? 'Active' : 'Deactivated') + '</span>'; }
+              function quickActionHtml(acc){
+                var isActive = (acc.status || '').toLowerCase() === 'active';
+                var formCss = 'display:inline-block;margin-right:6px;';
+                var btnFreezeCss = 'padding:.5rem .8rem;border-radius:10px;color:#a05a00;background:#fff8f0;border:1px solid #ffd9b5;box-shadow:0 6px 16px rgba(255,170,90,.16);';
+                var btnUnfzCss  = 'padding:.5rem .8rem;border-radius:10px;color:#fff;background:linear-gradient(180deg,#34d399,#059669);border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 18px rgba(5,150,105,.20);';
+                var aftHtml = aftTpl ? aftTpl.innerHTML : '';
+                var freezeForm =
+                  '<form method="post" action="/Admin/SetAccountStatus" style="'+formCss+'">'+aftHtml+'<input type="hidden" name="accountNumber" value="'+ (acc.accountNumber || '') +'"/><input type="hidden" name="status" value="Deactivated"/><button type="submit" style="'+btnFreezeCss+'">Freeze</button></form>';
+                var unfreezeForm =
+                  '<form method="post" action="/Admin/SetAccountStatus" style="'+formCss+'">'+aftHtml+'<input type="hidden" name="accountNumber" value="'+ (acc.accountNumber || '') +'"/><input type="hidden" name="status" value="Active"/><button type="submit" style="'+btnUnfzCss+'">Unfreeze</button></form>';
+                return isActive ? freezeForm : unfreezeForm;
+              }
+              function rowHtml(acc){
+                return '<tr style="border-top:1px solid #eef2f7;">'
+                     +   '<td style="padding:10px 12px; text-align:center;"><input type="checkbox" class="acct-check" data-acct="'+ (acc.accountNumber || '') +'"/></td>'
+                     +   '<td style="padding:10px 12px;">'+ (acc.accountNumber || '') +'</td>'
+                     +   '<td style="padding:10px 12px;">'+ (acc.currency || '') +'</td>'
+                     +   '<td style="padding:10px 12px;">'+ badge(acc.status) +'</td>'
+                     +   '<td style="padding:10px 12px;">'+ quickActionHtml(acc) +'</td>'
+                     + '</tr>';
+              }
+              async function loadAccounts(){
+                if (!tbody) return;
+                try{
+                  var r = await fetch(apiBase + '/api/accounts/by-user/' + userId, { credentials: 'include' });
+                  if (!r.ok) throw new Error('Failed to load accounts');
+                  var rows = await r.json();
+                  if (!Array.isArray(rows) || rows.length === 0){ tbody.innerHTML = '<tr><td colspan="5" style="padding:12px; color:#667786;">No accounts for this user.</td></tr>'; return; }
+                  tbody.innerHTML = rows.map(rowHtml).join('');
+                }catch(e){ tbody.innerHTML = '<tr><td colspan="5" style="padding:12px; color:#b00;">Unable to load accounts.</td></tr>'; }
+              }
+              function getSelectedAccounts(){ return Array.from(document.querySelectorAll('.acct-check:checked')).map(ch => ch.getAttribute('data-acct')).filter(Boolean); }
+              async function putStatus(accountNumber, status){
+                var res = await fetch(apiBase + '/api/accounts/' + encodeURIComponent(accountNumber), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ status: status }) });
+                if (!(res.ok || res.status === 204)) { var t = await res.text().catch(()=> ''); throw new Error(t || ('HTTP ' + res.status)); }
+              }
+              async function deleteAccount(accountNumber){
+                var res = await fetch(apiBase + '/api/accounts/' + encodeURIComponent(accountNumber), { method: 'DELETE', credentials: 'include' });
+                if (!(res.ok || res.status === 204 || res.status === 404)) { var t = await res.text().catch(()=> ''); throw new Error(t || ('HTTP ' + res.status)); }
+              }
+              async function bulkUpdate(nextStatus){
+                var accts = getSelectedAccounts();
+                if (accts.length === 0){ setBulkMsg('No accounts selected.', true); return; }
+                setBulkMsg((nextStatus==='Active'?'Unfreezing':'Freezing')+'…');
+                try{ for (const a of accts) { await putStatus(a, nextStatus); } setBulkMsg('Done.'); await loadAccounts(); if (checkAll) checkAll.checked = false; }
+                catch(e){ setBulkMsg('Update failed.', true); }
+              }
+              async function bulkDelete(){
+                var accts = getSelectedAccounts();
+                if (accts.length === 0){ setBulkMsg('No accounts selected.', true); return; }
+                if (!confirm('Delete the selected account(s)? This cannot be undone.')) return;
+                setBulkMsg('Deleting…');
+                try{ for (const a of accts) { await deleteAccount(a); } setBulkMsg('Deleted.'); await loadAccounts(); if (checkAll) checkAll.checked = false; }
+                catch(e){ setBulkMsg('Delete failed.', true); }
+              }
+
+              if (acctWrap) {
+                acctWrap.addEventListener('submit', async function(ev){
+                  var form = ev.target.closest('form[action="/Admin/SetAccountStatus"]');
+                  if (!form) return;
+                  ev.preventDefault();
+                  try{
+                    var acct = form.querySelector('input[name="accountNumber"]').value;
+                    var status = form.querySelector('input[name="status"]').value;
+                    await putStatus(acct, status);
+                    await loadAccounts();
+                  }catch(e){ setBulkMsg('Update failed.', true); }
+                });
+              }
+
+              if (btnFreeze) btnFreeze.addEventListener('click', function(){ bulkUpdate('Deactivated'); });
+              if (btnUnfz)   btnUnfz.addEventListener('click', function(){ bulkUpdate('Active'); });
+              if (btnDel)    btnDel.addEventListener('click', bulkDelete);
+
+              if (checkAll) {
+                checkAll.addEventListener('change', function(){
+                  var on = !!checkAll.checked;
+                  document.querySelectorAll('.acct-check').forEach(ch => ch.checked = on);
+                });
+              }
+
+              loadAccounts();
+            })();
+        </script>
+    }
+</main>

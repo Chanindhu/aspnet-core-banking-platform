@@ -1,0 +1,238 @@
+﻿@model List<BankWebMvc.Models.AdminUserDto>
+@{
+    ViewData["Title"] = "User Management";
+    var q = ViewBag.Query as string;
+    var acct = ViewBag.Acct as string;
+    var msg = TempData["Msg"] as string;
+}
+<div style="position:fixed; inset:0; overflow:auto; background:#fff;
+            /* extra space so the sticky header never overlaps */
+            padding-top:104px; box-sizing:border-box; scroll-padding-top:104px;">
+    
+
+
+    <!-- glow background (non-interactive) -->
+    <div style="
+        position:absolute; inset:0; pointer-events:none;
+        background:
+          radial-gradient(900px 700px at 0%   0%,   rgba(255,106,0,0.18) 0%,  rgba(255,106,0,0) 62%),
+          radial-gradient(1000px 800px at 100% 0%,   rgba(255,140,0,0.14) 0%,  rgba(255,140,0,0) 64%),
+          radial-gradient(1000px 800px at 0%   100%, rgba(255,170,60,0.12) 0%,  rgba(255,170,60,0) 64%),
+          radial-gradient(1100px 900px at 100% 100%, rgba(255,190,120,0.10) 0%, rgba(255,190,120,0) 66%),
+          linear-gradient(180deg, #ffffff, #fff7f1 60%, #ffffff 100%);
+    "></div>
+
+    <main style="position:relative; z-index:1; width:min(1200px, 95vw); margin:0 auto 7vh auto; color:#0f2232;">
+        <!-- Search / actions card -->
+        <section style="
+            padding:18px; border-radius:16px; margin-bottom:12px;
+            background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.56));
+            border:1px solid rgba(255,255,255,.85); box-shadow:0 12px 32px rgba(16,36,64,.10), inset 0 1px 0 rgba(255,255,255,.5);
+            backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%);
+        ">
+            <h2 style="margin:0 0 10px 0;">User Management</h2>
+
+            <div style="display:flex; gap:10px; align-items:end; flex-wrap:wrap;">
+                <form method="get" asp-action="Index" style="display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin:0;">
+                    <div>
+                        <label style="display:block; margin-bottom:6px;">Search users</label>
+                        <input name="q" value="@q" placeholder="name, email, or phone…"
+                               style="min-width:260px; padding:.7rem .9rem; border-radius:10px; border:1px solid #e6edf5; background:#fff;" />
+                    </div>
+                    <div>
+                        <label style="display:block; margin-bottom:6px;">Or by Account #</label>
+                        <input name="acct" value="@acct" placeholder="e.g., ACCT10186707"
+                               style="min-width:220px; padding:.7rem .9rem; border-radius:10px; border:1px solid #e6edf5; background:#fff;" />
+                    </div>
+
+                    <button type="submit" style="
+                        padding:.7rem 1rem; border-radius:10px; color:#fff;
+                        background:linear-gradient(180deg,#ff8a33,#ff6a00);
+                        border:1px solid rgba(255,255,255,.7); box-shadow:0 10px 22px rgba(255,106,0,.18);
+                    ">
+                        Search
+                    </button>
+                    <a asp-action="Index" style="
+                        text-decoration:none; padding:.7rem 1rem; border-radius:10px; color:#334155; background:#ffffff;
+                        border:1px solid #e6edf5; box-shadow:0 6px 16px rgba(16,36,64,.08);
+                    ">Clear</a>
+                </form>
+
+                <div style="flex:1"></div>
+
+                <a asp-action="Create" style="
+                    text-decoration:none; padding:.7rem 1rem; border-radius:10px; color:#fff;
+                    background:linear-gradient(180deg,#10b981,#059669);
+                    border:1px solid rgba(255,255,255,.7); box-shadow:0 10px 22px rgba(5,150,105,.20);
+                ">+ Create User</a>
+            </div>
+
+            @if (!string.IsNullOrEmpty(msg))
+            {
+                <div style="margin-top:10px; color:#0b5; background:rgba(225,255,235,.95); border:1px solid rgba(0,180,120,.25);
+                                            border-radius:12px; padding:10px 12px;">
+                    @msg
+                </div>
+            }
+        </section>
+
+        <!-- Table card -->
+        <section style="
+            padding:0; border-radius:16px; overflow:hidden;
+            background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.72));
+            border:1px solid rgba(255,255,255,.85); box-shadow:0 12px 32px rgba(16,36,64,.10);
+            backdrop-filter: blur(8px) saturate(150%); -webkit-backdrop-filter: blur(8px) saturate(150%);
+        ">
+            <div style="overflow:auto;">
+                <table style="min-width:920px; width:100%; border-collapse:collapse;">
+                    <thead>
+                        <tr style="background:#fbfbfb;">
+                            <th style="text-align:left; padding:10px 12px; width:60px;">#</th>
+                            <th style="text-align:left; padding:10px 12px;">Name / Email</th>
+                            <th style="text-align:left; padding:10px 12px;">Role</th>
+                            <th style="text-align:left; padding:10px 12px;">Status</th>
+                            <th style="text-align:left; padding:10px 12px;">Phone</th>
+                            <th style="text-align:left; padding:10px 12px; width:340px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Count > 0)
+                        {
+                            var i = 0;
+                            foreach (var u in Model)
+                            {
+                                i++;
+                                var hasStatus = u.IsActive.HasValue || !string.IsNullOrWhiteSpace(u.Status);
+                                var isActive = hasStatus
+                                ? ((u.IsActive ?? false) || string.Equals(u.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                                : true;
+
+                                <tr style="border-top:1px solid #eef2f7; @(isActive ? "" : "opacity:.75;")">
+                                    <td style="padding:10px 12px;">@i</td>
+                                    <td style="padding:10px 12px;">
+                                        <div style="font-weight:700">@u.Name</div>
+                                        <div style="color:#667786;">@u.Email</div>
+                                        @if (!string.IsNullOrWhiteSpace(u.Address))
+                                        {
+                                            <div style="color:#8a97a4; font-size:.9em">@u.Address</div>
+                                        }
+                                    </td>
+                                    <td style="padding:10px 12px;">@u.Role</td>
+                                    <td style="padding:10px 12px;">
+                                        @if (isActive)
+                                        {
+                                            <span style="display:inline-block;padding:.25rem .6rem;border-radius:999px;background:#22c55e;color:#fff;font-size:.8rem;">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span style="display:inline-block;padding:.25rem .6rem;border-radius:999px;background:#9aa0a6;color:#fff;font-size:.8rem;">Deactivated</span>
+                                        }
+                                    </td>
+                                    <td style="padding:10px 12px;">@u.Phone</td>
+                                    <td style="padding:10px 12px;">
+                                        <a asp-action="Edit" asp-route-id="@u.Id" style="
+                                                                        text-decoration:none; padding:.5rem .8rem; border-radius:10px; color:#fff;
+                                                                        background:linear-gradient(180deg,#3b82f6,#2563eb);
+                                                                        border:1px solid rgba(255,255,255,.7); box-shadow:0 8px 18px rgba(37,99,235,.20);
+                                                                    ">Edit</a>
+
+                                        @if (isActive)
+                                        {
+                                            <form asp-action="Deactivate" method="post" style="display:inline-block; margin-left:6px;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@u.Id" />
+                                                <button type="submit" onclick="return confirm('Deactivate this user?')" style="
+                                                                                                padding:.5rem .8rem; border-radius:10px; color:#a05a00; background:#fff8f0;
+                                                                                                border:1px solid #ffd9b5; box-shadow:0 6px 16px rgba(255,170,90,.16);
+                                                                                            ">
+                                                    Deactivate
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="Activate" method="post" style="display:inline-block; margin-left:6px;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@u.Id" />
+                                                <button type="submit" style="
+                                                                                                padding:.5rem .8rem; border-radius:10px; color:#fff;
+                                                                                                background:linear-gradient(180deg,#34d399,#059669);
+                                                                                                border:1px solid rgba(255,255,255,.7); box-shadow:0 8px 18px rgba(5,150,105,.20);
+                                                                                            ">
+                                                    Activate
+                                                </button>
+                                            </form>
+                                        }
+
+                                        <!-- RESET: default password based on role (no text prompt) -->
+                                        <button type="button"
+                                                class="btn btn-sm"
+                                                data-reset
+                                                data-user-id="@u.Id"
+                                                data-user-name="@u.Name"
+                                                data-user-role="@u.Role"
+                                                style="
+                                                            padding:.5rem .8rem; border-radius:10px; color:#334155; background:#ffffff;
+                                                            border:1px solid #e6edf5; box-shadow:0 6px 16px rgba(16,36,64,.08); margin-left:6px;
+                                                        ">
+                                            Reset Password…
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr><td colspan="6" style="padding:12px; color:#667786;">No users found.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+          // Get API base from layout meta (falls back to same-origin)
+          var meta = document.querySelector('meta[name="api-base"]');
+          var apiBase = meta ? (meta.getAttribute('content') || '').trim() : '';
+
+          document.addEventListener('click', async function (e) {
+            var el = e.target.closest('[data-reset]');
+            if (!el) return;
+
+            e.preventDefault();
+
+            var id   = parseInt(el.getAttribute('data-user-id'), 10);
+            var name = (el.getAttribute('data-user-name') || 'this user').trim();
+            var role = (el.getAttribute('data-user-role') || '').trim().toLowerCase();
+
+            if (!id) { alert('Missing user id.'); return; }
+
+            // Pick default password by role
+            var defaultPw = (role === 'admin') ? 'Admin@123' : 'Pass@123';
+
+            if (!confirm('Reset password for ' + name + ' to default (' + defaultPw + ')?')) return;
+
+            try {
+              var res = await fetch((apiBase || '') + '/api/users/' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ passwordHash: defaultPw })
+              });
+
+              if (!res.ok) {
+                var text = await res.text();
+                throw new Error(text || ('HTTP ' + res.status));
+              }
+
+              alert('Password reset to default successfully.');
+            } catch (err) {
+              alert(err && err.message ? err.message : 'Reset failed.');
+            }
+          });
+        })();
+    </script>
+}

@@ -1,0 +1,160 @@
+﻿@using Microsoft.Extensions.Configuration
+@inject IConfiguration Config
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewData["Title"] - BankWebMvc</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="api-base" content='@Config["Api:BaseUrl"]' />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+    <!-- Quick style for nav "buttons". Move to site.css if you prefer. -->
+    <style>
+        .navlink {
+            text-decoration: none;
+            color: #1f2d3d;
+            padding: .45rem .7rem;
+            border-radius: 10px;
+            border: 1px solid #eef3f9;
+            background: #fff;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.6);
+            transition: transform .06s ease, box-shadow .12s ease, background .12s ease;
+        }
+
+            .navlink:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 6px 16px rgba(16,36,64,.08);
+            }
+
+            .navlink.active {
+                color: #fff;
+                background: linear-gradient(180deg,#ff8a33,#ff6a00);
+                border-color: rgba(255,255,255,.7);
+                box-shadow: 0 10px 22px rgba(255,106,0,.18);
+            }
+    </style>
+</head>
+<body style="margin:0; background:#fff;">
+    @{
+        var uid = Context?.Session?.GetInt32("UserId");
+        var role = Context?.Session?.GetString("Role");
+        var name = Context?.Session?.GetString("UserName") ?? "Guest";
+        var photoUrl = Context?.Session?.GetString("UserPhotoUrl");
+        bool isLoggedIn = uid.HasValue;
+        bool isAdmin = string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase);
+        bool hideAuthNav = ViewBag.HideAuthNav is bool b && b;
+
+        // Determine active link
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+        bool IsActive(string c, string? a = null)
+        => currentController.Equals(c, StringComparison.OrdinalIgnoreCase) &&
+        (a is null || currentAction.Equals(a, StringComparison.OrdinalIgnoreCase));
+    }
+    <script>
+        window.sessionUserId = @((uid ?? 0));
+        window.sessionRole   = '@(role ?? "")';
+    </script>
+
+    <div style="position:fixed; inset:0; pointer-events:none; z-index:0; background:
+  radial-gradient(900px 700px at 0% 0%, rgba(255,106,0,0.18) 0%, rgba(255,106,0,0) 62%),
+  radial-gradient(1000px 800px at 100% 0%, rgba(255,140,0,0.14) 0%, rgba(255,140,0,0) 64%),
+  radial-gradient(1000px 800px at 0% 100%, rgba(255,170,60,0.12) 0%, rgba(255,170,60,0) 64%),
+  radial-gradient(1100px 900px at 100% 100%, rgba(255,190,120,0.10) 0%, rgba(255,190,120,0) 66%),
+  linear-gradient(180deg, #ffffff, #fff7f1 60%, #ffffff 100%);
+  filter:saturate(106%) contrast(101%);"></div>
+
+    <div style="position:relative; z-index:1; min-height:100vh; display:flex; flex-direction:column;">
+        @if (isLoggedIn)
+        {
+            <header style="position:sticky; top:0; z-index:2; width:min(1200px,95vw); margin:14px auto 8px; padding:10px 12px; border-radius:14px;
+          background:linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.60));
+          border:1px solid rgba(255,255,255,.85);
+          box-shadow:0 14px 36px rgba(16,36,64,.12), inset 0 1px 0 rgba(255,255,255,.5);
+          backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%);">
+                <nav style="display:flex; gap:10px; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:8px; color:#0f2232; padding:.45rem .6rem; border-radius:10px; background:#fff; border:1px solid #eef3f9;
+              box-shadow:inset 0 1px 0 rgba(255,255,255,.6);">
+                        <span style="width:22px; height:22px; border-radius:6px; background:linear-gradient(180deg,#ff8a33,#ff6a00); box-shadow:0 6px 12px rgba(255,106,0,.22);"></span>
+                        <strong>BankWeb</strong>
+                    </div>
+
+                    <a asp-controller="Dashboard" asp-action="Index" class="navlink @(IsActive("Dashboard", "Index") ? "active" : null)">Dashboard</a>
+
+                    @if (isAdmin)
+                    {
+                        <a asp-controller="Admin" asp-action="Index" class="navlink @(IsActive("Admin", "Index") ? "active" : null)">Admin</a>
+                        <a asp-controller="Admin" asp-action="Transactions" class="navlink @(IsActive("Admin", "Transactions") ? "active" : null)">Transactions</a>
+                        <a asp-controller="Admin" asp-action="Logs" class="navlink @(IsActive("Admin", "Logs") ? "active" : null)">Audit</a>
+                    }
+
+                    <a asp-controller="Settings" asp-action="Index" class="navlink @(IsActive("Settings", "Index") ? "active" : null)">Settings</a>
+
+                    <span style="margin-left:auto;"></span>
+
+                    @if (!hideAuthNav)
+                    {
+                        if (!string.IsNullOrWhiteSpace(photoUrl))
+                        {
+                            <img id="headerAvatar" src="@photoUrl" alt="avatar"
+                                 style="width:28px;height:28px;border-radius:50%;object-fit:cover;margin-right:8px;border:1px solid #e6edf5" />
+                        }
+                        else
+                        {
+                            <img id="headerAvatar" src="/images/default-user.png" alt="avatar"
+                                 style="width:28px;height:28px;border-radius:50%;object-fit:cover;margin-right:8px;border:1px solid #e6edf5" />
+                        }
+                        <span id="headerName" style="color:#223645; margin-right:8px;">Hello, @name</span>
+                        <a asp-controller="Auth" asp-action="Logout" class="btn btn-primary" style="padding:.55rem .9rem;">Logout</a>
+                    }
+                </nav>
+            </header>
+        }
+        <main class="container" style="width:min(1200px,95vw); margin:0 auto 24px; padding:16px;">
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/js/api.js"></script>
+
+    <!-- Helper: keep header avatar/name fresh everywhere -->
+    <script>
+        (function(){
+          function bust(u){ return u + (u.indexOf('?')>=0 ? '&' : '?') + 'v=' + Date.now(); }
+          function abs(u){ if(!u) return ''; if(/^https?:\/\//i.test(u)) return u; if(u.startsWith('/')) return location.origin + u; return location.origin + '/' + u.replace(/^\/*/,''); }
+          function swapImg(img, url){ if(!img || !url) return; img.src='about:blank'; setTimeout(()=> img.src = bust(abs(url)), 0); }
+
+          async function refreshHeader(){
+            try{
+              const r = await fetch('/me/header', { credentials:'include' });
+              if(!r.ok) return;
+              const j = await r.json();
+              const img = document.getElementById('headerAvatar');
+              const nm  = document.getElementById('headerName');
+              if (j.photoUrl && img) swapImg(img, j.photoUrl);
+              if (j.name && nm) nm.textContent = 'Hello, ' + j.name;
+            }catch{}
+          }
+
+          refreshHeader();
+
+          window.addEventListener('storage', function(ev){
+            if (ev.key === 'user:photo:updated' && ev.newValue){
+              const url = (ev.newValue.split('|')[0] || '').trim();
+              const img = document.getElementById('headerAvatar');
+              if (url && img) swapImg(img, url);
+            }
+          });
+
+          window.updateHeaderAvatar = function(url){
+            const img = document.getElementById('headerAvatar');
+            if (url && img) swapImg(img, url);
+            try { localStorage.setItem('user:photo:updated', (url||'') + '|' + Date.now()); } catch {}
+          };
+        })();
+    </script>
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

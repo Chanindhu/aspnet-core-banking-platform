@@ -1,0 +1,79 @@
+﻿/* --- Login: exact look to match the sample --- */
+form[action*="/Auth/Login"],
+form[action*="Auth/Login"] {
+    display: grid;
+    gap: 16px;
+}
+
+    /* Labels */
+    form[action*="/Auth/Login"] label,
+    form[action*="Auth/Login"] label {
+        margin: 0 0 6px 0;
+        font-weight: 600;
+        color: #0f2232;
+    }
+
+    /* Inputs: white, subtle outline, 48px */
+    form[action*="/Auth/Login"] input[type="email"],
+    form[action*="Auth/Login"] input[type="email"],
+    form[action*="/Auth/Login"] input[type="password"],
+    form[action*="Auth/Login"] input[type="password"] {
+        height: 48px;
+        padding: .7rem .9rem;
+        border-radius: 12px;
+        border: 1px solid #e6edf5;
+        background: #fff; /* switch from blue tint to white */
+        color: #0f2232;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.8);
+    }
+
+    /* Autofill fix so white stays white */
+    form[action*="/Auth/Login"] input:-webkit-autofill,
+    form[action*="Auth/Login"] input:-webkit-autofill {
+        -webkit-box-shadow: 0 0 0 40px #fff inset !important;
+        box-shadow: 0 0 0 40px #fff inset !important;
+        -webkit-text-fill-color: #0f2232 !important;
+    }
+
+    /* Focus ring (brand orange) */
+    form[action*="/Auth/Login"] input:focus,
+    form[action*="Auth/Login"] input:focus {
+        border-color: #ffd3b3;
+        box-shadow: 0 0 0 3px rgba(255,106,0,.12), inset 0 1px 0 rgba(255,255,255,.8);
+    }
+
+    /* Button same height as inputs; stays left-aligned like the sample */
+    form[action*="/Auth/Login"] button[type="submit"],
+    form[action*="Auth/Login"] button[type="submit"] {
+        height: 48px;
+        line-height: 48px;
+        border-radius: 12px;
+        justify-self: start;
+    }
+
+/* --- Make the Recent Transactions "Load" button orange & perfectly centered --- */
+.filters button#btnLoadTx {
+    background: linear-gradient(180deg, #ff8a33, #ff6a00);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.78);
+    box-shadow: 0 12px 24px rgba(255,106,0,.20);
+    /* centering & sizing */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--control-h); /* matches the inputs */
+    line-height: 1; /* avoid text vertical offset */
+    padding: 0 18px; /* horizontal padding only */
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+    /* optional hover focus polish */
+    .filters button#btnLoadTx:hover {
+        transform: translateY(-1px);
+    }
+
+    .filters button#btnLoadTx:focus {
+        outline: 2px solid #ff8a33;
+        outline-offset: 2px;
+    }

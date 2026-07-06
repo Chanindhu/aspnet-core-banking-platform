@@ -1,0 +1,367 @@
+﻿@{
+    ViewData["Title"] = "Settings";
+    var userId = (int)ViewBag.UserId;
+}
+<input type="hidden" id="currentUserId" value="@userId" />
+
+<div class="settings-page">
+    <header class="settings-head">
+        <div class="brand">
+            <span class="brand-dot"></span>
+            <h2 class="brand-title">Settings</h2>
+        </div>
+        <div class="muted">Manage your profile and security</div>
+    </header>
+
+    <section class="settings-grid">
+        <!-- LEFT: Photo -->
+        <aside class="glass-card aside-card">
+            <div class="card-head">
+                <div class="title"><span class="emoji">🖼️</span><strong>Profile Photo</strong></div>
+            </div>
+            <div class="card-body center">
+                <img id="avatarPreview" src="" alt="avatar" class="avatar-lg" />
+
+                <div class="field" style="margin-top:14px">
+                    <label>Upload from your device</label>
+                    <input id="photoFile" type="file" accept="image/*" class="form-control" />
+                    <div style="margin-top:8px">
+                        <button id="btnUploadPhoto" class="btn btn-primary">Upload</button>
+                        <button id="btnResetPhoto" class="btn btn-outline">Use Default</button>
+                    </div>
+                </div>
+
+                <div class="field" style="margin-top:14px">
+                    <label>Or paste an image URL</label>
+                    <input id="prof-pic" class="form-control input" placeholder="https://..." />
+                    <div style="margin-top:8px">
+                        <button id="btn-save-photo" class="btn btn-outline">Use URL</button>
+                    </div>
+                </div>
+
+                <div id="photo-status" class="ok" style="margin-top:10px"></div>
+            </div>
+        </aside>
+
+        <!-- RIGHT: Details & Password -->
+        <article class="stack">
+            <div class="glass-card">
+                <div class="card-head">
+                    <div class="title"><span class="emoji">📇</span><strong>Contact Details</strong></div>
+                </div>
+                <div class="card-body">
+                    <div class="grid2">
+                        <div class="field"><label>Name</label><input id="prof-name" class="form-control input" /></div>
+                        <div class="field"><label>Email (read-only)</label><input id="prof-email" class="form-control input" disabled /></div>
+                        <div class="field"><label>Phone</label><input id="prof-phone" class="form-control input" /></div>
+                        <div class="field"><label>Address</label><input id="prof-address" class="form-control input" /></div>
+                    </div>
+                    <div style="margin-top:10px">
+                        <button id="btn-save-contact" class="btn btn-primary">Save Contact</button>
+                        <span id="profile-status" class="ok"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div class="card-head">
+                    <div class="title"><span class="emoji">🔒</span><strong>Change Password</strong></div>
+                </div>
+                <div class="card-body" style="max-width:520px">
+                    <div class="field"><label>Current Password</label><input id="prof-oldpass" type="password" class="form-control input" autocomplete="current-password" /></div>
+                    <div class="field"><label>New Password</label><input id="prof-newpass" type="password" class="form-control input" autocomplete="new-password" /><small class="text-muted">Minimum 6 characters</small></div>
+                    <div class="field"><label>Confirm New Password</label><input id="prof-confpass" type="password" class="form-control input" autocomplete="new-password" /></div>
+                    <div style="margin-top:10px">
+                        <button id="btn-change-pass" class="btn btn-outline">Update Password</button>
+                        <span id="pass-status" style="margin-left:8px;"></span>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </section>
+</div>
+
+@section Scripts {
+    <!-- Hidden AFT token for AJAX posts -->
+    <div id="__aft_tpl" style="display:none;">@Html.AntiForgeryToken()</div>
+
+    <script>
+        (function(){
+          function bust(u){ return u + (u.indexOf('?')>=0 ? '&' : '?') + 'v=' + Date.now(); }
+          function abs(u){ if(!u) return ''; if(/^https?:\/\//i.test(u)) return u; if(u.startsWith('/')) return location.origin + u; return location.origin + '/' + u.replace(/^\/*/,''); }
+          function swapImg(img, url){ if(!img) return; img.src='about:blank'; setTimeout(()=> img.src = bust(abs(url)), 0); }
+          function setTxt(el, t, ok){ if(!el) return; el.className = ok===false ? 'err' : 'ok'; el.textContent = t||''; }
+
+          const uid       = parseInt(document.getElementById('currentUserId')?.value || '0', 10) || 0;
+          const preview   = document.getElementById('avatarPreview');
+          const statusEl  = document.getElementById('photo-status');
+          const fInput    = document.getElementById('photoFile');
+          const btnUp     = document.getElementById('btnUploadPhoto');
+          const btnDef    = document.getElementById('btnResetPhoto');
+          const urlInput  = document.getElementById('prof-pic');
+          const btnUrl    = document.getElementById('btn-save-photo');
+
+          const nameI     = document.getElementById('prof-name');
+          const emailI    = document.getElementById('prof-email');
+          const phoneI    = document.getElementById('prof-phone');
+          const addrI     = document.getElementById('prof-address');
+          const profStat  = document.getElementById('profile-status');
+
+          async function loadMe(){
+            try{
+              const r = await fetch('/me', { credentials:'include' });
+              if(!r.ok) return;
+              const j = await r.json();
+              if (preview && j.pictureUrl) swapImg(preview, j.pictureUrl);
+              if (nameI)  nameI.value  = j.name  || '';
+              if (emailI) emailI.value = j.email || '';
+              if (phoneI) phoneI.value = j.phone || '';
+              if (addrI)  addrI.value  = j.address || '';
+              if (urlInput) urlInput.value = j.pictureUrl || '';
+            }catch{}
+          }
+          loadMe();
+
+          function token(){ return document.querySelector('#__aft_tpl input[name="__RequestVerificationToken"]')?.value || ''; }
+
+          async function persistPhoto(pathRel){
+            const body = new URLSearchParams({ '__RequestVerificationToken': token(), id: String(uid), pictureUrl: pathRel || '/images/default-user.png' });
+            const r = await fetch('/Admin/SetPhoto', { method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded' }, credentials:'include', body });
+            if(!r.ok) throw new Error((await r.text().catch(()=>'')) || 'Save failed');
+            return true;
+          }
+
+          if (btnUp) btnUp.addEventListener('click', async function(){
+            if (!fInput || !fInput.files || !fInput.files[0]) { setTxt(statusEl, 'Pick a file first.', false); return; }
+            setTxt(statusEl, 'Uploading…', true);
+            try{
+              const fd = new FormData(); fd.append('file', fInput.files[0]);
+              const r  = await fetch(`/api/admin/users/${uid}/photo`, { method:'POST', body:fd, credentials:'include' });
+              const t  = await r.text(); let j=null; try{ j = t? JSON.parse(t): null; }catch{}
+              if(!r.ok) throw new Error((j && (j.detail||j.title)) || r.statusText || 'Upload failed');
+              const rel = j && (j.relativeUrl || j.pictureUrl); if(!rel) throw new Error('Server did not return image URL.');
+
+              if (preview) swapImg(preview, rel);
+              await persistPhoto(rel);
+              if (window.updateHeaderAvatar) window.updateHeaderAvatar(rel);
+
+              setTxt(statusEl, 'Updated & saved.', true);
+            }catch(e){ setTxt(statusEl, e.message || 'Upload failed.', false); }
+          });
+
+          if (btnDef) btnDef.addEventListener('click', async function(){
+            const rel = '/images/default-user.png';
+            if (preview) swapImg(preview, rel);
+            try{
+              await persistPhoto(rel);
+              if (window.updateHeaderAvatar) window.updateHeaderAvatar(rel);
+              if (urlInput) urlInput.value = rel;
+              setTxt(statusEl, 'Default applied & saved.', true);
+            }catch(e){ setTxt(statusEl, 'Applied default but failed to save.', false); }
+          });
+
+          if (btnUrl) btnUrl.addEventListener('click', async function(){
+            let v = (urlInput && urlInput.value || '').trim();
+            if (!v) { setTxt(statusEl, 'Enter a URL.', false); return; }
+            if (preview) swapImg(preview, v);
+            try{
+              await persistPhoto(v);
+              if (window.updateHeaderAvatar) window.updateHeaderAvatar(v);
+              setTxt(statusEl, 'Photo URL saved.', true);
+            }catch(e){ setTxt(statusEl, 'Saved locally but failed to persist.', false); }
+          });
+
+          const btnSaveContact = document.getElementById('btn-save-contact');
+          if (btnSaveContact) btnSaveContact.addEventListener('click', async function(){
+            try{
+              setTxt(profStat, 'Saving…', true);
+              const payload = { Name: nameI?.value || '', Phone: phoneI?.value || '', Address: addrI?.value || '' };
+              const r = await fetch(`/api/users/${uid}`, { method:'PUT', headers:{ 'Content-Type':'application/json' }, credentials:'include', body: JSON.stringify(payload) });
+              if (!r.ok) throw new Error('Save failed');
+              setTxt(profStat, 'Saved.', true);
+            }catch(e){ setTxt(profStat, 'Could not save.', false); }
+          });
+        })();
+    </script>
+
+    <style>
+        :root {
+            --ink: #0f2232;
+            --muted: #6a7b8c;
+            --line: #e8eef6;
+            --card1: rgba(255,255,255,.84);
+            --card2: rgba(255,255,255,.64);
+            --accent: #ff6a00;
+            --accent2: #ff8a33;
+            --bg-soft: radial-gradient(1200px 800px at -10% -20%, #fff1e7 0%, transparent 60%), radial-gradient(1000px 600px at 110% -10%, #fff7ef 0%, transparent 70%);
+        }
+
+        .settings-page {
+            padding: 12px 0 28px;
+            background: var(--bg-soft);
+        }
+
+        .settings-head {
+            width: min(1200px,95vw);
+            margin: 8px auto 12px;
+            padding: 10px 16px;
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 6px;
+            display: inline-block;
+            background: linear-gradient(180deg,var(--accent2),var(--accent));
+            box-shadow: 0 8px 16px rgba(255,106,0,.22);
+        }
+
+        .brand-title {
+            margin: 0;
+            color: var(--ink);
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .settings-grid {
+            width: min(1200px,95vw);
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: minmax(260px, 320px) 1fr;
+            gap: 18px;
+        }
+
+        .stack {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .glass-card {
+            background: linear-gradient(180deg,var(--card1),var(--card2));
+            border: 1px solid rgba(255,255,255,.82);
+            border-radius: 18px;
+            box-shadow: 0 18px 44px rgba(16,36,64,.10), inset 0 1px 0 rgba(255,255,255,.55);
+            backdrop-filter: blur(12px) saturate(150%);
+            -webkit-backdrop-filter: blur(12px) saturate(150%);
+            overflow: hidden;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--line);
+            background: linear-gradient(180deg,#ffffff,#fafcfe);
+        }
+
+            .card-head .title {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                color: var(--ink);
+            }
+
+        .card-body {
+            padding: 14px 16px 16px;
+        }
+
+        .center {
+            text-align: center;
+        }
+
+        label {
+            display: block;
+            font-size: .86rem;
+            color: #435568;
+            margin-bottom: 4px;
+        }
+
+        .field {
+            margin: 8px 0;
+        }
+
+        .grid2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .form-control, .input {
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+            padding: .65rem .8rem;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--ink);
+            outline: none;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+        }
+
+            .form-control:focus, .input:focus {
+                border-color: #ffd3b3;
+                box-shadow: 0 0 0 3px rgba(255,106,0,.12), inset 0 1px 0 rgba(255,255,255,.7);
+            }
+
+        .btn {
+            display: inline-block;
+            cursor: pointer;
+            border-radius: 12px;
+            border: 1px solid #eef3f9;
+            padding: .7rem 1.05rem;
+            background: #ffffff;
+            color: var(--ink);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.6);
+            transition: transform .12s ease, box-shadow .18s ease, filter .18s ease;
+        }
+
+            .btn:hover {
+                transform: translateY(-1px);
+            }
+
+        .btn-primary {
+            color: #fff;
+            border-color: rgba(255,255,255,.78);
+            background: linear-gradient(180deg,var(--accent2),var(--accent));
+            box-shadow: 0 12px 24px rgba(255,106,0,.20);
+        }
+
+        .btn-outline {
+            background: #fff;
+            color: var(--ink);
+            border-color: #e6edf6;
+        }
+
+        .ok {
+            color: #0a7a2a;
+            font-weight: 600;
+        }
+
+        .avatar-lg {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid var(--line);
+            box-shadow: 0 12px 30px rgba(16,36,64,.12);
+        }
+
+        .aside-card .card-body {
+            padding-top: 18px;
+        }
+    </style>
+}

@@ -1,0 +1,594 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+    var userId = (int)ViewBag.UserId;
+}
+
+<input type="hidden" id="currentUserId" value="@userId" />
+
+<div class="dash-page">
+
+    <header class="dash-head">
+        <div class="brand">
+            <span class="brand-dot"></span>
+            <h2 class="brand-title">User Dashboard</h2>
+        </div>
+    </header>
+
+    <section class="dash-grid">
+        <!-- PROFILE -->
+        <article class="glass-card">
+            <div class="card-head">
+                <div class="title">
+                    <span class="emoji">👤</span>
+                    <strong>Profile</strong>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="profile">
+                    <img id="profileAvatar" src="" alt="avatar" class="avatar" />
+                    <div class="profile-meta">
+                        <div class="name" id="prof-name-view"></div>
+                        <div class="muted">Email: <span id="prof-email-view"></span></div>
+                        <div class="muted">Phone: <span id="prof-phone-view"></span></div>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- ACCOUNTS -->
+        <article class="glass-card">
+            <div class="card-head">
+                <div class="title">
+                    <span class="emoji">💳</span>
+                    <strong>Accounts</strong>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-wrap">
+                    <table id="accounts" class="nice-table">
+                        <thead>
+                            <tr>
+                                <th>Account</th>
+                                <th>Currency</th>
+                                <th>Status</th>
+                                <th class="num">Balance</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </article>
+    </section>
+
+    <section class="dash-grid">
+        <!-- TRANSFER -->
+        <article class="glass-card">
+            <div class="card-head">
+                <div class="title">
+                    <span class="emoji">💸</span>
+                    <strong>Transfer</strong>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="transferErrors" class="err"></div>
+
+                <div class="field">
+                    <label>From</label>
+                    <select id="fromAccount" class="input"></select>
+                </div>
+
+                <div class="field">
+                    <label>To (account number)</label>
+                    <input id="toAccount" class="input" />
+                </div>
+
+                <!-- two-up row -->
+                <div class="field two">
+                    <div>
+                        <label>Amount</label>
+                        <input id="amount" type="number" min="0.01" step="0.01" class="input" />
+                    </div>
+                    <div>
+                        <label>Note</label>
+                        <input id="note" class="input" />
+                    </div>
+                </div>
+
+                <button id="btnTransfer" class="btn btn-primary">Send</button>
+            </div>
+        </article>
+
+        <!-- RECENT TRANSACTIONS -->
+        <article class="glass-card">
+            <div class="card-head">
+                <div class="title">
+                    <span class="emoji">📜</span>
+                    <strong>Recent Transactions</strong>
+                </div>
+                <div class="tools muted">Filter and review activity</div>
+            </div>
+            <div class="card-body">
+                <div class="filters">
+                    <div>
+                        <label>Account</label>
+                        <select id="historyAccount" class="input"></select>
+                    </div>
+                    <div>
+                        <label>From</label>
+                        <input id="fromDate" type="datetime-local" class="input" />
+                    </div>
+                    <div>
+                        <label>To</label>
+                        <input id="toDate" type="datetime-local" class="input" />
+                    </div>
+                    <button id="btnLoadTx" class="btn btn-outline">Load</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table id="txTable" class="nice-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th class="num">Amount</th>
+                                <th class="num">BalanceAfter</th>
+                                <th>Note</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </article>
+    </section>
+</div>
+
+<!-- HISTORY MODAL -->
+<div id="historyModal" class="modal">
+    <div class="modal-card">
+        <div class="modal-head">
+            <h4>Account History — <span id="hm-acct"></span></h4>
+            <div class="modal-tools">
+                <div>
+                    <label>From</label>
+                    <input id="hm-from" type="datetime-local" class="input" />
+                </div>
+                <div>
+                    <label>To</label>
+                    <input id="hm-to" type="datetime-local" class="input" />
+                </div>
+                <button id="hm-load" class="btn btn-outline">Load</button>
+                <button id="hm-close" class="btn">Close</button>
+            </div>
+        </div>
+        <div class="modal-body">
+            <div id="hm-status" class="muted" style="margin-bottom:8px"></div>
+            <div class="table-wrap">
+                <table class="nice-table">
+                    <thead>
+                        <tr>
+                            <th>Date/Time</th>
+                            <th>Type</th>
+                            <th class="num">Amount</th>
+                            <th class="num">BalanceAfter</th>
+                            <th>Note</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hm-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/dashboard.js"></script>
+    <script src="~/js/transfer-guard.js"></script>
+
+    <!-- Avatar + profile repaint so default/upload shows immediately -->
+    <script>
+        (function(){
+          function bust(u){ return u + (u.indexOf('?')>=0 ? '&' : '?') + 'v=' + Date.now(); }
+          function abs(u){ if(!u) return ''; if(/^https?:\/\//i.test(u)) return u; if(u.startsWith('/')) return location.origin + u; return location.origin + '/' + u.replace(/^\/*/,''); }
+          function swapImg(img, url){ if(!img) return; const a = abs(url || '/images/default-user.png'); img.src='about:blank'; setTimeout(()=> img.src=bust(a), 0); }
+
+          const avatar = document.getElementById('profileAvatar');
+          const nm  = document.getElementById('prof-name-view');
+          const em  = document.getElementById('prof-email-view');
+          const ph  = document.getElementById('prof-phone-view');
+
+          async function loadMe(){
+            try{
+              const r = await fetch('/me', { credentials:'include' });
+              if(!r.ok) return;
+              const j = await r.json();
+              swapImg(avatar, j && j.pictureUrl ? j.pictureUrl : '/images/default-user.png');
+              if (nm && j && j.name)  nm.textContent = j.name;
+              if (em && j && j.email) em.textContent = j.email;
+              if (ph && j && j.phone) ph.textContent = j.phone;
+            }catch{}
+          }
+
+          // initial paint
+          loadMe();
+
+          // react to cross-tab photo changes (e.g., Admin/Settings changed it)
+          window.addEventListener('storage', function(ev){
+            if (ev.key === 'user:photo:updated' && ev.newValue){
+              const url = (ev.newValue.split('|')[0] || '').trim();
+              swapImg(avatar, url);
+            }
+          });
+        })();
+    </script>
+}
+
+<style>
+    /* ---------- Theme tokens ---------- */
+    :root {
+        --ink: #0f2232;
+        --muted: #6a7b8c;
+        --line: #e8eef6;
+        --card1: rgba(255,255,255,.80);
+        --card2: rgba(255,255,255,.62);
+        --accent: #ff6a00;
+        --accent2: #ff8a33;
+        --bg-soft: radial-gradient(1200px 800px at -10% -20%, #fff1e7 0%, transparent 60%), radial-gradient(1000px 600px at 110% -10%, #fff7ef 0%, transparent 70%);
+        --control-h: 44px; /* used for filter controls */
+    }
+
+    /* ---------- Page shell ---------- */
+    .dash-page {
+        padding: 10px 0 24px;
+        background: var(--bg-soft);
+    }
+
+    .dash-head {
+        width: min(1200px,95vw);
+        margin: 6px auto 10px;
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .brand-dot {
+        width: 18px;
+        height: 18px;
+        border-radius: 6px;
+        display: inline-block;
+        background: linear-gradient(180deg,var(--accent2),var(--accent));
+        box-shadow: 0 8px 16px rgba(255,106,0,.22);
+    }
+
+    .brand-title {
+        margin: 0;
+        color: var(--ink);
+    }
+
+    /* ---------- Grid ---------- */
+    .dash-grid {
+        width: min(1200px,95vw);
+        margin: 12px auto;
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 16px;
+    }
+
+    /* Responsive grid for the dashboard */
+    @@media (max-width: 980px) {
+        .dash-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Filter row: grid (no overlap) */
+    .filters {
+        display: grid;
+        grid-template-columns: minmax(220px,1fr) minmax(180px,1fr) minmax(180px,1fr) auto;
+        gap: 12px;
+        align-items: end;
+        margin-bottom: 10px;
+    }
+
+        .filters .input {
+            height: var(--control-h);
+        }
+
+        .filters .btn {
+            height: var(--control-h);
+            line-height: calc(var(--control-h) - 2px);
+            margin: 0;
+            position: static;
+            white-space: nowrap;
+        }
+
+    @@media (max-width: 1100px) {
+        .filters {
+            grid-template-columns: 1fr 1fr;
+        }
+
+            .filters .btn {
+                grid-column: span 2;
+            }
+    }
+
+    @@media (max-width: 640px) {
+        .filters {
+            grid-template-columns: 1fr;
+        }
+
+            .filters .btn {
+                grid-column: auto;
+                width: 100%;
+            }
+    }
+
+    /* ---------- Cards ---------- */
+    .glass-card {
+        background: linear-gradient(180deg,var(--card1),var(--card2));
+        border: 1px solid rgba(255,255,255,.8);
+        border-radius: 18px;
+        box-shadow: 0 18px 44px rgba(16,36,64,.10), inset 0 1px 0 rgba(255,255,255,.55);
+        backdrop-filter: blur(12px) saturate(150%);
+        -webkit-backdrop-filter: blur(12px) saturate(150%);
+        overflow: hidden;
+    }
+
+    .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+        background: linear-gradient(180deg,#fff,rgba(255,255,255,.68));
+    }
+
+        .card-head .title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--ink);
+        }
+
+        .card-head .emoji {
+            font-size: 1.1rem;
+        }
+
+        .card-head .tools {
+            font-size: .9rem;
+        }
+
+    .card-body {
+        padding: 14px 16px 16px;
+    }
+
+    /* ---------- Profile ---------- */
+    .profile {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+    }
+
+    .avatar {
+        width: 88px;
+        height: 88px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid var(--line);
+    }
+
+    .profile-meta .name {
+        font-weight: 800;
+        font-size: 1.1rem;
+        color: var(--ink);
+    }
+
+    .muted {
+        color: var(--muted);
+    }
+
+    /* ---------- Inputs & fields ---------- */
+    .field {
+        margin: 10px 0;
+    }
+
+        .field.two {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+            .field.two > div {
+                min-width: 0;
+            }
+
+    label {
+        display: block;
+        font-size: .86rem;
+        color: #435568;
+        margin-bottom: 4px;
+    }
+
+    .input {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        padding: .6rem .75rem;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--ink);
+        outline: none;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+    }
+
+        .input:focus {
+            border-color: #ffd3b3;
+            box-shadow: 0 0 0 3px rgba(255,106,0,.12), inset 0 1px 0 rgba(255,255,255,.7);
+        }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    input[type="number"] {
+        -moz-appearance: textfield;
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+        display: inline-block;
+        cursor: pointer;
+        border-radius: 12px;
+        border: 1px solid #eef3f9;
+        padding: .7rem 1.05rem;
+        background: #ffffff;
+        color: var(--ink);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.6);
+        transition: transform .12s ease, box-shadow .18s ease, filter .18s ease;
+    }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+    .btn-primary {
+        color: #fff;
+        border-color: rgba(255,255,255,.75);
+        background: linear-gradient(180deg,var(--accent2),var(--accent));
+        box-shadow: 0 12px 24px rgba(255,106,0,.20);
+    }
+
+    .btn-outline {
+        background: #fff;
+        color: var(--ink);
+        border-color: #e6edf6;
+    }
+
+    .btn:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .err {
+        color: #b54100;
+        margin-bottom: 6px;
+    }
+
+    /* ---------- Tables ---------- */
+    .table-wrap {
+        overflow: auto;
+    }
+
+    .nice-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: .96rem;
+        color: var(--ink);
+    }
+
+        .nice-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background: linear-gradient(180deg,#ffffff,#fafcfe);
+            color: #243749;
+            text-align: left;
+            font-weight: 800;
+            border-bottom: 1px solid var(--line);
+            padding: 12px 14px;
+        }
+
+            .nice-table thead th:first-child {
+                border-top-left-radius: 12px;
+            }
+
+            .nice-table thead th:last-child {
+                border-top-right-radius: 12px;
+            }
+
+        .nice-table tbody td {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--line);
+            vertical-align: middle;
+        }
+
+        .nice-table tbody tr:nth-child(odd) {
+            background: #fff;
+        }
+
+        .nice-table tbody tr:nth-child(even) {
+            background: #fcfdff;
+        }
+
+        .nice-table tbody tr:hover {
+            background: #fff7f1;
+            box-shadow: inset 0 0 0 9999px rgba(255,106,0,.02);
+        }
+
+        .nice-table .num {
+            text-align: right;
+        }
+
+    /* ---------- Modal ---------- */
+    .modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,.45);
+        z-index: 9999;
+    }
+
+    .modal-card {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%,-50%);
+        width: min(980px,94vw);
+        max-height: 85vh;
+        overflow: hidden;
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 18px 44px rgba(0,0,0,.28);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .modal-head {
+        display: flex;
+        align-items: end;
+        gap: 12px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+    }
+
+        .modal-head h4 {
+            margin: 0;
+            color: var(--ink);
+        }
+
+    .modal-tools {
+        margin-left: auto;
+        display: flex;
+        gap: 8px;
+        align-items: end;
+        flex-wrap: wrap;
+    }
+
+    .modal-body {
+        padding: 12px 16px;
+        overflow: auto;
+    }
+</style>

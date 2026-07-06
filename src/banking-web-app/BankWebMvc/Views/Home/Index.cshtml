@@ -1,0 +1,54 @@
+﻿@{
+    ViewData["Title"] = "Welcome";
+}
+
+<div style="position:fixed; inset:0; margin:0; padding:0;">
+    <!-- Full-bleed background image (PNG), no overlays so it's clear -->
+    <div style="
+            position:absolute; inset:0;
+            background-image:url('/images/welcomee-hero.png');
+            background-position:center right;
+            background-size:cover;
+            background-repeat:no-repeat;">
+    </div>
+
+    <!-- Small frosted card, placed lower so it doesn't cover 'Welcome back' -->
+    <main style="
+            position:absolute;
+            left:min(140px, 10vw);
+            left:12vh;
+            top:65vh;                       /* tweak up/down if needed */
+            max-width:560px;
+
+            padding:22px 24px;
+            color:#13222f;
+            border-radius:16px;
+
+            background:rgba(255,255,255,0.52);
+            border:1px solid rgba(255,255,255,0.7);
+            box-shadow:0 16px 60px rgba(16,36,64,0.10);
+            backdrop-filter:blur(12px) saturate(140%);
+            -webkit-backdrop-filter:blur(12px) saturate(140%);
+        ">
+        <h1 style="
+                margin:0 0 12px 0;
+                font-size:clamp(1.3rem, 1.1rem + 1.1vw, 1.9rem);
+                line-height:1.2;
+                letter-spacing:.2px;">
+            Select your role to continue
+        </h1>
+
+        <p style="margin:6px 0 0 0;">
+            <a asp-controller="Onboarding" asp-action="Role"
+               style="
+                    display:inline-block; text-decoration:none; color:#fff;
+                    padding:.8rem 1.15rem; border-radius:12px;
+                    background:linear-gradient(180deg, #ff6a3a, #e25225);
+                    border:1px solid rgba(255,255,255,.7);
+                    box-shadow:0 12px 28px rgba(255,106,58,.20);
+               ">
+                Next
+            </a>
+        </p>
+    </main>
+</div>

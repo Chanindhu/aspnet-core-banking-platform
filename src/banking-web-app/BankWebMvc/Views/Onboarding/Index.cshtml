@@ -1,0 +1,81 @@
+﻿@{
+    ViewData["Title"] = "Getting started";
+}
+
+<div style="
+    position:absolute; inset:0; pointer-events:none;
+    background:
+      /* stronger orange from each corner */
+      radial-gradient(1000px 800px at 0%   0%,   rgba(255,115,62,0.22) 0%,  rgba(255,115,62,0) 62%),
+      radial-gradient(1100px 880px at 100% 0%,   rgba(255,140,90,0.18) 0%,  rgba(255,140,90,0) 64%),
+      radial-gradient(1000px 800px at 0%   100%, rgba(255,160,110,0.18) 0%, rgba(255,160,110,0) 64%),
+      radial-gradient(1200px 950px at 100% 100%, rgba(255,200,170,0.16) 0%, rgba(255,200,170,0) 66%),
+      /* warm base wash */
+      linear-gradient(180deg, #ffffff, #fff4ee 70%, #ffffff 100%);
+    filter: saturate(105%) contrast(102%);
+"></div>
+
+
+    <!-- subtle futuristic grid accents -->
+    <svg style="position:absolute; top:0; left:0; width:55vw; height:40vh; z-index:0; opacity:.18; pointer-events:none;" viewBox="0 0 100 60" preserveAspectRatio="none">
+        <defs>
+            <linearGradient id="idx-g1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ff6a00" stop-opacity=".25" />
+                <stop offset="1" stop-color="#ff6a00" stop-opacity="0" />
+            </linearGradient>
+        </defs>
+        <path d="M0 10 H100 M0 30 H100 M0 50 H100 M10 0 V60 M30 0 V60 M50 0 V60 M70 0 V60 M90 0 V60"
+              stroke="url(#idx-g1)" stroke-width=".3" fill="none" />
+    </svg>
+    <svg style="position:absolute; right:0; bottom:0; width:50vw; height:40vh; z-index:0; opacity:.14; pointer-events:none;" viewBox="0 0 100 60" preserveAspectRatio="none">
+        <defs>
+            <linearGradient id="idx-g2" x1="1" y1="1" x2="0" y2="0">
+                <stop offset="0" stop-color="#ff6a00" stop-opacity=".22" />
+                <stop offset="1" stop-color="#ff6a00" stop-opacity="0" />
+            </linearGradient>
+        </defs>
+        <circle cx="80" cy="40" r="18" fill="url(#idx-g2)" />
+        <circle cx="60" cy="20" r="10" fill="url(#idx-g2)" />
+    </svg>
+
+    <!-- glass welcome card -->
+    <main style="
+        position:relative; z-index:1;
+        width:min(760px, 92vw);
+        margin:12vh auto;
+        padding:28px 28px 22px;
+
+        color:#102535;
+        border-radius:20px;
+        background: linear-gradient(180deg, rgba(255,255,255,.68), rgba(255,255,255,.52));
+        border:1px solid rgba(255,255,255,.80);
+        box-shadow: 0 20px 48px rgba(16,36,64,.12), inset 0 1px 0 rgba(255,255,255,.50);
+        backdrop-filter: blur(14px) saturate(150%);
+        -webkit-backdrop-filter: blur(14px) saturate(150%);
+    ">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+            <span style="display:inline-block; padding:.35rem .7rem; font-size:.82rem; color:#6b7a86; background:#fff; border:1px solid #eef3f9; border-radius:999px;">
+                Step 1 of 2
+            </span>
+            <span style="height:1px; flex:1; background:linear-gradient(90deg, rgba(255,106,0,.35), rgba(255,106,0,0)); border-radius:1px;"></span>
+        </div>
+
+        <h2 style="margin:6px 0 6px 0; font-size: clamp(1.7rem, 1.1rem + 1.8vw, 2.3rem); letter-spacing:.2px;">
+            Let’s get you set up
+        </h2>
+        <p style="margin:0 0 14px 0; color:#5f6f7d;">
+            Click next to choose your role.
+        </p>
+
+        <div style="display:flex; align-items:center; gap:12px; margin-top:6px;">
+            <a asp-controller="Onboarding" asp-action="Role" style="
+                display:inline-block; text-decoration:none; color:#fff; font-weight:600;
+                padding:.9rem 1.25rem; border-radius:12px;
+                background:linear-gradient(180deg, #ff6a00, #e25200);
+                border:1px solid rgba(255,255,255,.7);
+                box-shadow:0 12px 28px rgba(255,106,0,.22);
+            ">Next</a>
+            <span style="color:#99a6b2; font-size:.95rem;">You can change this later.</span>
+        </div>
+    </main>
+

@@ -1,0 +1,52 @@
+# Build output
+bin/
+obj/
+Debug/
+Release/
+TestResults/
+
+# Visual Studio / Rider / VS Code local files
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.rsuser
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and temp files
+*.log
+*.tmp
+*.cache
+
+# Databases generated at runtime
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Local secrets/config overrides
+.env
+appsettings.Local.json
+appsettings.*.Local.json
+
+# Runtime uploads
+wwwroot/uploads/
+**/wwwroot/uploads/
+
+# Assignment/private files
+DeclarationOfOriginality*
+*declaration*
+*.pdf
+*.docx
+
+# Archives
+*.zip
+*.rar
+*.7z

@@ -1,0 +1,155 @@
+﻿@{
+    ViewData["Title"] = "Login";
+    var err = ViewBag.Error as string;
+    var expected = (string?)ViewBag.ExpectedRole ?? Context.Session.GetString("ExpectedRole");
+}
+
+<div style="position:fixed; inset:0; overflow:auto; background:#fff;">
+    <!-- Soft, corner-faded orange background (light) -->
+    <div style="
+        position:absolute; inset:0; pointer-events:none; z-index:0;
+        background:
+          radial-gradient(900px 700px at 0%   0%,   rgba(255,106,0,0.18) 0%,  rgba(255,106,0,0.00) 62%),
+          radial-gradient(1000px 800px at 100% 0%,   rgba(255,140,0,0.14) 0%,  rgba(255,140,0,0.00) 64%),
+          radial-gradient(1000px 800px at 0%   100%, rgba(255,170,60,0.12) 0%,  rgba(255,170,60,0.00) 64%),
+          radial-gradient(1100px 900px at 100% 100%, rgba(255,190,120,0.10) 0%, rgba(255,190,120,0.00) 66%),
+          linear-gradient(180deg, #ffffff, #fff7f1 60%, #ffffff 100%);
+        filter: saturate(106%) contrast(101%);
+    "></div>
+
+    <!-- Centered glass card -->
+    <main style="
+        position:relative; z-index:1;
+        width:min(520px, 92vw);
+        margin:11vh auto;
+        padding:28px 28px 24px;
+
+        color:#102535;
+        border-radius:20px;
+        background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.56));
+        border:1px solid rgba(255,255,255,.85);
+        box-shadow: 0 20px 48px rgba(16,36,64,.12), inset 0 1px 0 rgba(255,255,255,.50);
+        backdrop-filter: blur(14px) saturate(150%);
+        -webkit-backdrop-filter: blur(14px) saturate(150%);
+    ">
+
+        <!-- Page-scoped CSS so we don't depend on site.css order -->
+        <style>
+            /* scope to this page only */
+            form[data-login] {
+                display: grid;
+                gap: 16px;
+            }
+
+                form[data-login] label {
+                    display: block;
+                    margin: 0 0 6px 0;
+                    font-weight: 600;
+                    color: #314657;
+                }
+
+                form[data-login] input {
+                    display: block;
+                    width: 100%;
+                    box-sizing: border-box;
+                    height: 48px;
+                    padding: .75rem .9rem;
+                    margin: 0;
+                    border-radius: 12px;
+                    border: 1px solid #e6edf5;
+                    outline: 0;
+                    background: #fff;
+                    color: #1e2f3c;
+                    box-shadow: inset 0 1px 0 rgba(255,255,255,.8);
+                }
+
+                    form[data-login] input:focus {
+                        border-color: #ffd3b3;
+                        box-shadow: 0 0 0 3px rgba(255,106,0,.12), inset 0 1px 0 rgba(255,255,255,.8);
+                    }
+                    /* neutralize Chrome autofill yellow */
+                    form[data-login] input:-webkit-autofill {
+                        -webkit-box-shadow: 0 0 0 40px #fff inset !important;
+                        box-shadow: 0 0 0 40px #fff inset !important;
+                        -webkit-text-fill-color: #1e2f3c !important;
+                    }
+
+                form[data-login] button[type="submit"] {
+                    height: 48px;
+                    line-height: 48px;
+                    border-radius: 12px;
+                    justify-self: start;
+                }
+        </style>
+
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            <span style="display:inline-block; padding:.35rem .7rem; font-size:.82rem; color:#6b7a86; background:#fff; border:1px solid #eef3f9; border-radius:999px;">
+                Secure Login
+            </span>
+            <span style="height:1px; flex:1; background:linear-gradient(90deg, rgba(255,106,0,.28), rgba(255,106,0,0)); border-radius:1px;"></span>
+        </div>
+
+        <h2 style="margin:4px 0 4px 0; font-size:clamp(1.5rem, 1.1rem + 1.4vw, 2rem); letter-spacing:.2px;">
+            Welcome back
+        </h2>
+        <p style="margin:0 0 16px 0; color:#667786;">Please sign in to continue.</p>
+
+        @* Expected role pill *@
+        @if (!string.IsNullOrWhiteSpace(expected))
+        {
+            <div style="
+                        margin:8px 0 14px 0; padding:10px 12px;
+                        background:rgba(255,255,255,.75);
+                        border:1px solid #eef3f9; color:#223645;
+                        border-radius:12px; display:flex; align-items:center; gap:10px;
+                    ">
+                <span>You’re logging in as:</span>
+                <strong style="padding:.25rem .6rem; border-radius:999px; background:#fff; border:1px solid #eef3f9;">
+                    @expected
+                </strong>
+                <a asp-controller="Onboarding" asp-action="Role"
+                   style="margin-left:auto; text-decoration:none; color:#ff6a00; font-weight:600;">
+                    change
+                </a>
+            </div>
+        }
+
+        @* Error *@
+        @if (!string.IsNullOrEmpty(err))
+        {
+            <div style="
+                        color:#8b1f1f; background:rgba(255,235,235,.85);
+                        border:1px solid rgba(220,50,50,.25); border-radius:12px;
+                        padding:10px 12px; margin:8px 0 12px 0;
+                        box-shadow:0 6px 16px rgba(220,50,50,.08);
+                    ">
+                @err
+            </div>
+        }
+
+        <!-- data-login enables the scoped CSS above -->
+        <form method="post" data-login>
+            <div>
+                <label for="email">Email</label>
+                <input id="email" name="Email" type="email" required autocomplete="email" />
+            </div>
+
+            <div>
+                <label for="pwd">Password</label>
+                <input id="pwd" name="Password" type="password" required autocomplete="current-password" />
+            </div>
+
+            <button type="submit"
+                    style="
+                        margin-top:6px;
+                        display:inline-block; text-decoration:none; color:#fff; font-weight:700;
+                        padding:0 1.2rem; /* height handled by CSS above */
+                        background:linear-gradient(180deg, #ff8a33, #ff6a00);
+                        border:1px solid rgba(255,255,255,.7);
+                        box-shadow:0 12px 28px rgba(255,106,0,.22);
+                    ">
+                Login
+            </button>
+        </form>
+    </main>
+</div>
