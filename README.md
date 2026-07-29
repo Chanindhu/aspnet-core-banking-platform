@@ -2,15 +2,21 @@
 
 A full-stack banking demo built with ASP.NET Core. The repository keeps Assignment 2 Part A and Part B as separate runnable applications inside one professional project structure.
 
-## Project structure
+## Project Structure
 
 ```text
 aspnet-core-banking-platform/
-‚îú‚îÄ‚îÄ src/
-‚îÇ   ‚îú‚îÄ‚îÄ banking-api/        # Part A: standalone REST API + SQLite + seeding
-‚îÇ   ‚îî‚îÄ‚îÄ banking-web-app/    # Part B: data API + business API + MVC web UI
-‚îú‚îÄ‚îÄ docs/
-‚îî‚îÄ‚îÄ postman/
+|-- src/
+|   |-- banking-api/                          # Part A: standalone REST API, SQLite, seeding
+|   `-- banking-web-app/                      # Part B: data API, business API, MVC web UI
+|-- docs/
+|   |-- api-endpoints.md
+|   |-- architecture-notes.md
+|   `-- build-and-run.md
+|-- postman/
+|   `-- README.md                             # API collection notes
+|-- .gitignore
+`-- README.md
 ```
 
 ## What it includes
