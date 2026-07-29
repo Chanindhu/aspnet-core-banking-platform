@@ -6,11 +6,11 @@ A full-stack banking demo built with ASP.NET Core. The repository keeps Assignme
 
 ```text
 aspnet-core-banking-platform/
-├── src/
-│   ├── banking-api/        # Part A: standalone REST API + SQLite + seeding
-│   └── banking-web-app/    # Part B: data API + business API + MVC web UI
-├── docs/
-└── postman/
+‚îú‚îÄ‚îÄ src/
+‚îÇ   ‚îú‚îÄ‚îÄ banking-api/        # Part A: standalone REST API + SQLite + seeding
+‚îÇ   ‚îî‚îÄ‚îÄ banking-web-app/    # Part B: data API + business API + MVC web UI
+‚îú‚îÄ‚îÄ docs/
+‚îî‚îÄ‚îÄ postman/
 ```
 
 ## What it includes
@@ -22,6 +22,17 @@ aspnet-core-banking-platform/
 - MVC web application with user and admin dashboard screens.
 - Internal business API layer that proxies requests to the data API.
 - Audit logging, basic security checks, and role-style separation for admin/user actions.
+
+## Proof and Validation Evidence
+
+| Evidence | Where to inspect it | What it proves |
+|---|---|---|
+| Banking API source | [`src/banking-api`](src/banking-api) | The REST API is separated from the MVC web surface. |
+| Banking web app source | [`src/banking-web-app`](src/banking-web-app) | User-facing banking workflows and admin screens are implemented in the web layer. |
+| API endpoint notes | [`docs/api-endpoints.md`](docs/api-endpoints.md) | A reviewer can inspect the supported account, profile, and transaction endpoints. |
+| Architecture notes | [`docs/architecture-notes.md`](docs/architecture-notes.md) | The repo documents the API/web-app split and data flow. |
+| Build and run guide | [`docs/build-and-run.md`](docs/build-and-run.md) | Local execution steps are documented for repeatability. |
+| Postman collection notes | [`postman/README.md`](postman/README.md) | API workflows can be exercised outside the UI. |
 
 ## Part A: standalone Banking API
 
